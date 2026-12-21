@@ -1,2 +1,28 @@
 # hivemind
 A self-evolving memory system for AI agents - shared if wanted and separated if needed.
+
+## Architecture
+- Standalone service, harness-agnostic. Targets: own harness, Claude Code, OpenClaw.
+- Interface: MCP server (HTTP + stdio shim). Memory guidance goes into MCP `instructions`, built per connection after auth.
+  - Budget ≤ ~2,000 chars (OpenClaw cap; Claude Code 4,096). Keep the tool list small (OpenClaw defers tools above ~8 KB of schemas).
+- Storage: Postgres + pgvector, with RLS per agent.
+- Auth: one bearer token per agent; identity comes only from the credential, never from tool args. One user per agent.
+- Roles per agent: private-read, private-write, shared-read, shared-write. Private = private to that agent.
+- Models: consolidation LLM and embeddings, each set via env vars (base URL, key, model), any OpenAI-compatible API.
+
+## Features
+- Typed memory items: fact, preference, person, event, skill.
+- `instructions` contents:
+  - Protocol: search memory when the user assumes prior knowledge or before a distinct task. If nothing is found, say so and ask.
+  - Save new info with the save tool. The agent picks private/shared per item, within its roles.
+  - Ends with the preference core.
+- Importance (non-preferences): rises with recalls (every search hit counts), decays otherwise.
+- Preferences: no decay or reranking. Consolidation puts general ones into the core; specific ones stay out and are found by search. Core over budget → consolidator reshuffles.
+- Consolidation: fixed schedule, RLS-bypassing role. Dedupe and drop stale/unimportant items.
+  - Private + shared duplicate → keep the shared item, score = max + small bump, no private text copied over.
+  - Private memories never become shared.
+- Manual consolidate (MCP prompt): agent saves the conversation's key points. An HTTP trigger only works for the own harness.
+
+## On hold
+- Links to chat histories (no transcript access).
+- Per-user scoping inside one agent (multi-user gateways need a harness adapter).
