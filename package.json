@@ -1,0 +1,27 @@
+{
+  "name": "hivemind",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --hot src/index.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "db:up": "docker compose up -d db",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^5.0.4",
+    "mcp-handler": "^2.6.0",
+    "postgres": "^4.3.0",
+    "zod": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "^7.1.2"
+  }
+}
