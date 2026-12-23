@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "bun --hot src/index.ts",
     "agent": "bun src/cli/agent.ts",
+    "consolidate": "bun src/consolidate/cli.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "db:up": "docker compose up -d db",
@@ -16,6 +17,7 @@
     "@ai-sdk/openai-compatible": "^3.0.111",
     "@modelcontextprotocol/server": "^2.6.0",
     "ai": "^7.1.18",
+    "croner": "^11.2.0",
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.4",
     "mcp-handler": "^2.6.0",

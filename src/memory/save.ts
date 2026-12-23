@@ -69,6 +69,8 @@ export async function saveMemories(agent: Agent, items: SaveItem[], deps: SaveDe
       const duplicate =
         inBatch?.id ?? (await findStoredDuplicate(tx, item.kind, r.visibility, embedding, deps.dedupeThreshold));
       if (duplicate) {
+        // The user restated a stored preference: the consolidation run favours recently confirmed ones.
+        if (!inBatch && item.kind === 'preference') await tx.execute(sql`select confirm_preference(${duplicate})`);
         results.push(`duplicate of ${duplicate}`);
         continue;
       }
