@@ -27,7 +27,7 @@ A self-evolving memory system for AI agents - shared if wanted and separated if 
 - Manual consolidate (MCP prompt): agent saves the conversation's key points. An HTTP trigger only works for the own harness.
 
 ## Dev
-- `cp .env.example .env && docker compose up` → Postgres (pgvector, pg_trgm), migrations applied, dev server with hot reload (MCP at `localhost:3000/api/mcp`).
+- `cp .env.example .env`, fill in the `EMBEDDING_*` settings (the server refuses to start without them), then `docker compose up` → Postgres (pgvector, pg_trgm), migrations applied, dev server with hot reload (MCP at `localhost:3000/api/mcp`).
 - `bun run agent create <name> --roles private-read,private-write,shared-read,shared-write` prints the agent's bearer token once. Also `list`, `revoke <name>`, `rotate <name>`.
 - `bun test` runs against the `hivemind_test` database in the compose Postgres (`docker compose up -d db` is enough).
 - `docker compose down -v` resets everything.
