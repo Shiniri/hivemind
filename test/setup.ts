@@ -13,6 +13,11 @@ for (const name of ['DATABASE_URL', 'CONSOLIDATOR_DATABASE_URL'] as const) {
 }
 process.env.ADMIN_DATABASE_URL = testUrl;
 
+// The server validates embedding settings at startup; tests never reach this endpoint.
+process.env.EMBEDDING_BASE_URL ||= 'http://127.0.0.1:9/v1';
+process.env.EMBEDDING_API_KEY ||= 'test-key';
+process.env.EMBEDDING_MODEL ||= 'test-embedding';
+
 await runMigrations(testUrl);
 
 // Close the shared fixture connection once, after every test file has run.

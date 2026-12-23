@@ -1,6 +1,10 @@
 import { Hono } from 'hono';
+import { loadServerConfig } from './config';
 import { mcpRoute } from './routes/mcp';
 import { consolidateRoutes } from './routes/consolidate';
+
+// Fail fast on missing settings, before serving anything.
+export const config = loadServerConfig();
 
 const app = new Hono();
 

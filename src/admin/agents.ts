@@ -2,13 +2,13 @@
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
+import { loadAdminConfig } from '../config';
 import { parseRoles, rolesOf, type Agent } from '../agents';
 import * as schema from '../db/schema';
 import { agents } from '../db/schema';
 import { generateToken, hashToken } from '../tokens';
 
-export function connectAdmin(url = process.env.ADMIN_DATABASE_URL) {
-  if (!url) throw new Error('Missing env: ADMIN_DATABASE_URL');
+export function connectAdmin(url = loadAdminConfig().ADMIN_DATABASE_URL) {
   const client = postgres(url, { max: 1, onnotice: () => {} });
   return { db: drizzle(client, { schema, casing: 'snake_case' }), close: () => client.end() };
 }
