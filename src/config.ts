@@ -31,6 +31,7 @@ export const serverConfigSchema = z.object({
   DEDUPE_THRESHOLD: fraction(0.95),
   SEARCH_MIN_SIMILARITY: fraction(0.35),
   TEXT_MIN_SIMILARITY: fraction(0.3),
+  INSTRUCTIONS_BUDGET: int(2000),
   ...embeddingSettings,
 });
 

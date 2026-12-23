@@ -13,7 +13,7 @@ export function createMcpRoute(deps: ServerDeps) {
       const agent = agentFromAuth(req.auth);
       const mcp = createMcpHandler((server) => registerMemoryServer(server, agent, deps), {
         serverInfo: { name: 'hivemind', version: '0.0.0' },
-        instructions: await buildInstructions(agent),
+        instructions: await buildInstructions(agent, deps.config.INSTRUCTIONS_BUDGET),
       });
       return mcp(req);
     },

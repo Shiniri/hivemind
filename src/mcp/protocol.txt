@@ -1,0 +1,9 @@
+# Memory protocol sent in MCP `instructions`. Edit wording freely.
+# A line tagged [read], [write] or [both-write] is only included for agents with
+# a read role, a write role, or both write roles. Lines starting with # are comments.
+Memory (hivemind): you have long-term memory across sessions.
+[read] - Before a distinct new task, or when the user refers to something they assume you know that isn't in this conversation, search memory first: `search_memory` for meaning, `search_memory_text` for names or exact terms.
+[read] - If nothing relevant turns up, say so plainly and ask the user to remind you or clarify. Never invent memories.
+[write] - When the user shares information likely to matter in future sessions, save it with `save_memory`, one item per point, typed by kind. Skip small talk and anything already saved.
+[both-write] - Personal information about the user is private. General knowledge useful to other agents is shared.
+[write] - If the user asks you to consolidate, save the conversation's key points in one `save_memory` call.
