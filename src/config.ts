@@ -9,6 +9,7 @@ const int = (fallback?: number) => {
   const base = z.coerce.number().int().positive();
   return fallback === undefined ? optional(base) : optional(base.default(fallback));
 };
+const fraction = (fallback: number) => optional(z.coerce.number().min(0).max(1).default(fallback));
 const bool = (fallback: boolean) =>
   optional(z.enum(['true', 'false']).default(fallback ? 'true' : 'false').transform((v) => v === 'true'));
 
@@ -27,6 +28,7 @@ const embeddingSettings = {
 
 export const serverConfigSchema = z.object({
   DATABASE_URL: required,
+  DEDUPE_THRESHOLD: fraction(0.95),
   ...embeddingSettings,
 });
 
