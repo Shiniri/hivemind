@@ -1,5 +1,4 @@
 // Shared harness for MCP tool tests: a mock embeddings endpoint and a JSON-RPC client.
-import { afterAll } from 'bun:test';
 import { loadServerConfig, type ServerConfig } from '../src/config';
 import { createServerDeps } from '../src/deps';
 import { createMcpRoute } from '../src/routes/mcp';
@@ -44,7 +43,8 @@ const server = Bun.serve({
     });
   },
 });
-afterAll(() => server.stop(true));
+// Shared by every test file in the run, so it lives as long as the process.
+server.unref();
 
 export function testConfig(overrides: Partial<ServerConfig> = {}): ServerConfig {
   return {

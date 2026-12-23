@@ -21,10 +21,17 @@ export async function createAgent(name: string, roles: Roles = {}): Promise<stri
   return row!.id;
 }
 
-export async function createMemory(owner: string, vis: 'private' | 'shared', content: string): Promise<string> {
+type MemoryOptions = { kind?: string; embedding?: number[]; inCore?: boolean };
+
+export async function createMemory(
+  owner: string,
+  vis: 'private' | 'shared',
+  content: string,
+  { kind = 'fact', embedding = vec(), inCore = false }: MemoryOptions = {},
+): Promise<string> {
   const [row] = await admin`
-    insert into memories (kind, visibility, owner_agent_id, content, embedding)
-    values ('fact', ${vis}, ${owner}, ${content}, ${JSON.stringify(vec())})
+    insert into memories (kind, visibility, owner_agent_id, content, embedding, in_core)
+    values (${kind}, ${vis}, ${owner}, ${content}, ${JSON.stringify(embedding)}, ${inCore})
     returning id`;
   return row!.id;
 }

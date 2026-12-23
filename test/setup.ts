@@ -20,6 +20,15 @@ process.env.EMBEDDING_MODEL ||= 'test-embedding';
 
 await runMigrations(testUrl);
 
+// Test tables are tiny, so the planner would pick sequential scans and never exercise
+// the HNSW and trigram index paths. Applies to new hivemind_app connections in this database.
+{
+  const postgres = (await import('postgres')).default;
+  const owner = postgres(testUrl, { max: 1, onnotice: () => {} });
+  await owner.unsafe(`ALTER ROLE hivemind_app IN DATABASE ${testDb.slice(1)} SET enable_seqscan = off`);
+  await owner.end();
+}
+
 // Close the shared fixture connection once, after every test file has run.
 const { afterAll } = await import('bun:test');
 afterAll(async () => (await import('./helpers')).admin.end());
