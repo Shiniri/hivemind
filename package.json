@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "bun --hot src/index.ts",
+    "agent": "bun src/cli/agent.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "db:up": "docker compose up -d db",

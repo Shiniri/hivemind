@@ -14,3 +14,7 @@ for (const name of ['DATABASE_URL', 'CONSOLIDATOR_DATABASE_URL'] as const) {
 process.env.ADMIN_DATABASE_URL = testUrl;
 
 await runMigrations(testUrl);
+
+// Close the shared fixture connection once, after every test file has run.
+const { afterAll } = await import('bun:test');
+afterAll(async () => (await import('./helpers')).admin.end());

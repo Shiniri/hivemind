@@ -15,6 +15,13 @@
       "when": 1798018231605,
       "tag": "0001_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798018840972,
+      "tag": "0002_agent_name_unique",
+      "breakpoints": true
     }
   ]
 }

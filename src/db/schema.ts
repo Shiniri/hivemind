@@ -26,7 +26,7 @@ export const appRole = pgRole('hivemind_app').existing();
 
 export const agents = pgTable('agents', {
   id: uuid().primaryKey().defaultRandom(),
-  name: text().notNull(),
+  name: text().notNull().unique(),
   tokenHash: text().notNull().unique(),
   canReadPrivate: boolean().notNull().default(false),
   canWritePrivate: boolean().notNull().default(false),
