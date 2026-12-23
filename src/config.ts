@@ -29,6 +29,8 @@ const embeddingSettings = {
 export const serverConfigSchema = z.object({
   DATABASE_URL: required,
   DEDUPE_THRESHOLD: fraction(0.95),
+  SEARCH_MIN_SIMILARITY: fraction(0.35),
+  TEXT_MIN_SIMILARITY: fraction(0.3),
   ...embeddingSettings,
 });
 

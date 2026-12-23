@@ -58,6 +58,7 @@ export const memories = pgTable(
   (t) => [
     index('memories_embedding_idx').using('hnsw', t.embedding.op('vector_cosine_ops')),
     index('memories_owner_visibility_kind_idx').on(t.ownerAgentId, t.visibility, t.kind),
+    index('memories_content_trgm_idx').using('gin', t.content.op('gin_trgm_ops')),
     pgPolicy('memories_select', {
       for: 'select',
       to: appRole,
