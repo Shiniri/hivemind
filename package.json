@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit",
     "db:up": "docker compose up -d db",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
+    "db:migrate": "bun src/db/migrate.ts",
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {

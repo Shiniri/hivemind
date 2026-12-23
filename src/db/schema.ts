@@ -1,10 +1,28 @@
-import { pgTable, pgEnum, uuid, text, timestamp, real, integer, boolean, vector, index } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+  pgTable,
+  pgEnum,
+  pgRole,
+  pgPolicy,
+  uuid,
+  text,
+  timestamp,
+  real,
+  integer,
+  boolean,
+  vector,
+  index,
+} from 'drizzle-orm/pg-core';
 
 // Fixed at migration time; changing the embedding model means re-embedding.
 export const EMBEDDING_DIMENSIONS = Number(process.env.EMBEDDING_DIMENSIONS ?? 1536);
 
 export const memoryKind = pgEnum('memory_kind', ['fact', 'preference', 'person', 'event', 'skill']);
 export const visibility = pgEnum('visibility', ['private', 'shared']);
+
+// Created (with BYPASSRLS for the consolidator) in the custom part of migration 0001;
+// passwords are set from env by src/db/migrate.ts.
+export const appRole = pgRole('hivemind_app').existing();
 
 export const agents = pgTable('agents', {
   id: uuid().primaryKey().defaultRandom(),
@@ -15,18 +33,20 @@ export const agents = pgTable('agents', {
   canReadShared: boolean().notNull().default(false),
   canWriteShared: boolean().notNull().default(false),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  revokedAt: timestamp({ withTimezone: true }),
 });
 
-// TODO: RLS policies (pgPolicy) per agent and visibility
+// Access rules live in the SQL functions memory_readable / memory_writable (migration 0001),
+// keyed on current_agent_id() and the agent's role flags in `agents`.
 export const memories = pgTable(
   'memories',
   {
     id: uuid().primaryKey().defaultRandom(),
     kind: memoryKind().notNull(),
     visibility: visibility().notNull(),
-    ownerAgentId: uuid().notNull().references(() => agents.id),
+    ownerAgentId: uuid().notNull().references(() => agents.id), // creator; informational for shared items
     content: text().notNull(),
-    embedding: vector({ dimensions: EMBEDDING_DIMENSIONS }),
+    embedding: vector({ dimensions: EMBEDDING_DIMENSIONS }).notNull(),
     embeddingModel: text(),
     importance: real().notNull().default(0),
     recallCount: integer().notNull().default(0),
@@ -35,5 +55,18 @@ export const memories = pgTable(
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     lastRecalledAt: timestamp({ withTimezone: true }),
   },
-  (t) => [index('memories_embedding_idx').using('hnsw', t.embedding.op('vector_cosine_ops'))],
+  (t) => [
+    index('memories_embedding_idx').using('hnsw', t.embedding.op('vector_cosine_ops')),
+    index('memories_owner_visibility_kind_idx').on(t.ownerAgentId, t.visibility, t.kind),
+    pgPolicy('memories_select', {
+      for: 'select',
+      to: appRole,
+      using: sql`memory_readable(${t.visibility}, ${t.ownerAgentId})`,
+    }),
+    pgPolicy('memories_insert', {
+      for: 'insert',
+      to: appRole,
+      withCheck: sql`memory_writable(${t.visibility}, ${t.ownerAgentId})`,
+    }),
+  ],
 );
