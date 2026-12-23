@@ -10,6 +10,7 @@ const int = (fallback?: number) => {
   return fallback === undefined ? optional(base) : optional(base.default(fallback));
 };
 const fraction = (fallback: number) => optional(z.coerce.number().min(0).max(1).default(fallback));
+const nonNegative = (fallback: number) => optional(z.coerce.number().min(0).default(fallback));
 const bool = (fallback: boolean) =>
   optional(z.enum(['true', 'false']).default(fallback ? 'true' : 'false').transform((v) => v === 'true'));
 
@@ -41,6 +42,15 @@ export const consolidatorConfigSchema = z.object({
   LLM_API_KEY: required,
   LLM_MODEL: required,
   LLM_STRUCTURED_OUTPUTS: bool(false),
+  CONSOLIDATION_SCHEDULE: optional(z.string().default('0 3 * * *')),
+  MERGE_CANDIDATE_THRESHOLD: fraction(0.85),
+  MERGE_BUMP: nonNegative(0.1),
+  DECAY_FACTOR: fraction(0.97),
+  RECALL_WEIGHT: nonNegative(0.2),
+  PRUNE_THRESHOLD: nonNegative(0.2),
+  PRUNE_MIN_AGE_DAYS: nonNegative(14),
+  // Same budget as the server: the run keeps each agent's core within it.
+  INSTRUCTIONS_BUDGET: int(2000),
   ...embeddingSettings,
 });
 

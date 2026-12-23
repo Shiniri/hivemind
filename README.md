@@ -29,6 +29,7 @@ A self-evolving memory system for AI agents - shared if wanted and separated if 
 ## Dev
 - `cp .env.example .env`, fill in the `EMBEDDING_*` settings (the server refuses to start without them), then `docker compose up` → Postgres (pgvector, pg_trgm), migrations applied, dev server with hot reload (MCP at `localhost:3000/api/mcp`).
 - `bun run agent create <name> --roles private-read,private-write,shared-read,shared-write` prints the agent's bearer token once. Also `list`, `revoke <name>`, `rotate <name>`.
+- `bun run consolidate [--dry-run]` runs one consolidation pass (needs `LLM_*`); the `consolidator` compose service runs it on `CONSOLIDATION_SCHEDULE`.
 - `bun test` runs against the `hivemind_test` database in the compose Postgres (`docker compose up -d db` is enough).
 - `docker compose down -v` resets everything.
 - Stack: Bun, Hono, `mcp-handler` + MCP SDK v2, Drizzle + postgres.js, pgvector. Runs locally via docker compose.

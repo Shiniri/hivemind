@@ -12,6 +12,7 @@ import {
   boolean,
   vector,
   index,
+  jsonb,
 } from 'drizzle-orm/pg-core';
 
 // Fixed at migration time; changing the embedding model means re-embedding.
@@ -54,6 +55,10 @@ export const memories = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     lastRecalledAt: timestamp({ withTimezone: true }),
+    // Recall count at the last consolidation run, so the run can tell how many recalls are new.
+    recallCountSnapshot: integer().notNull().default(0),
+    // Moves forward when the user restates a preference (save_memory duplicate hit, or a merge).
+    lastConfirmedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index('memories_embedding_idx').using('hnsw', t.embedding.op('vector_cosine_ops')),
@@ -71,3 +76,16 @@ export const memories = pgTable(
     }),
   ],
 );
+
+export const runStatus = pgEnum('consolidation_run_status', ['running', 'succeeded', 'failed']);
+
+// One row per (non-dry) consolidation run. "Changed since last run" means created_at or
+// updated_at is later than started_at of the last succeeded run.
+export const consolidationRuns = pgTable('consolidation_runs', {
+  id: uuid().primaryKey().defaultRandom(),
+  startedAt: timestamp({ withTimezone: true }).notNull(),
+  finishedAt: timestamp({ withTimezone: true }),
+  status: runStatus().notNull().default('running'),
+  counts: jsonb().$type<Record<string, number>>(),
+  error: text(),
+});
