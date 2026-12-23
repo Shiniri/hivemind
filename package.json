@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "bun --hot src/index.ts",
-    "stdio": "bun src/stdio.ts",
+    "test": "bun test",
     "typecheck": "tsc --noEmit",
     "db:up": "docker compose up -d db",
     "db:generate": "drizzle-kit generate",

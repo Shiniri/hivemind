@@ -5,7 +5,7 @@ A self-evolving memory system for AI agents - shared if wanted and separated if 
 ## Architecture
 
 - Standalone service, harness-agnostic.
-- Interface: MCP server (HTTP + stdio shim). Memory guidance goes into MCP `instructions`, built per connection after auth.
+- Interface: MCP server over HTTP. Memory guidance goes into MCP `instructions`, built per connection after auth.
   - Budget ≤ ~2,000 chars (OpenClaw cap; Claude Code 4,096). Keep the tool list small (OpenClaw defers tools above ~8 KB of schemas).
 - Storage: Postgres + pgvector, with RLS per agent.
 - Auth: one bearer token per agent; identity comes only from the credential, never from tool args. One user per agent.
@@ -27,5 +27,7 @@ A self-evolving memory system for AI agents - shared if wanted and separated if 
 - Manual consolidate (MCP prompt): agent saves the conversation's key points. An HTTP trigger only works for the own harness.
 
 ## Dev
-- `bun run db:up` → `bun run db:migrate` → `bun run dev` (MCP at `localhost:3000/api/mcp`).
-- Stack: Bun, Hono, `mcp-handler` + MCP SDK v2, Drizzle + postgres.js, pgvector. Deploy: Vercel (Bun runtime, cron for consolidation).
+- `cp .env.example .env && docker compose up` → Postgres (pgvector, pg_trgm), migrations applied, dev server with hot reload (MCP at `localhost:3000/api/mcp`).
+- `bun test` runs against the `hivemind_test` database in the compose Postgres (`docker compose up -d db` is enough).
+- `docker compose down -v` resets everything.
+- Stack: Bun, Hono, `mcp-handler` + MCP SDK v2, Drizzle + postgres.js, pgvector. Runs locally via docker compose.
