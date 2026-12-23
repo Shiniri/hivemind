@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
+import { beforeEach, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import postgres from 'postgres';
 import { db, withAgent } from '../src/db/client';
@@ -28,7 +28,6 @@ async function pgError(run: () => PromiseLike<unknown>): Promise<string> {
 }
 
 beforeEach(resetDb);
-afterAll(() => admin.end());
 
 describe('select', () => {
   test("an agent can't read another agent's private items", async () => {
