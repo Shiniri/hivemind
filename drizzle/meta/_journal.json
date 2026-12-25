@@ -36,6 +36,13 @@
       "when": 1798019969186,
       "tag": "0004_consolidation",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798215462539,
+      "tag": "0005_embedding_1024",
+      "breakpoints": true
     }
   ]
 }

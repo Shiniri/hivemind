@@ -11,6 +11,7 @@ const DIMS = 4;
 let embeddingDims = DIMS;
 let chatAnswers: string[] = [];
 let chatCalls = 0;
+let lastChatBody: any;
 let failWith: { status: number; body: string } | null = null;
 
 const server = Bun.serve({
@@ -30,6 +31,7 @@ const server = Bun.serve({
     if (url.pathname.endsWith('/chat/completions')) {
       const content = chatAnswers[Math.min(chatCalls, chatAnswers.length - 1)];
       chatCalls++;
+      lastChatBody = body;
       return Response.json({
         id: 'c1',
         object: 'chat.completion',
@@ -151,6 +153,20 @@ describe('chat', () => {
     chatAnswers = ['{"same": true}'];
     expect(await chat.complete(messages, schema)).toEqual({ same: true });
     expect(chatCalls).toBe(1);
+  });
+
+  test('sends the system prompt, and the schema when structured outputs are on', async () => {
+    chatAnswers = ['{"same": true}'];
+    const structured = createChat({
+      LLM_BASE_URL: baseURL,
+      LLM_API_KEY: API_KEY,
+      LLM_MODEL: 'mock-chat',
+      LLM_STRUCTURED_OUTPUTS: true,
+      ...calls,
+    });
+    await structured.complete([{ role: 'system', content: 'Judge this.' }, { role: 'user', content: 'x' }], schema);
+    expect(lastChatBody.messages[0]).toEqual({ role: 'system', content: 'Judge this.' });
+    expect(lastChatBody.response_format.json_schema.schema.properties).toHaveProperty('same');
   });
 
   test('a schema mismatch is retried once', async () => {

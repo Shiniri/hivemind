@@ -1,0 +1,111 @@
+# Production setup. Create .env with scripts/init-prod-env.sh, then:
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Each service only gets the credentials it needs.
+name: hivemind-prod
+
+x-app: &app
+  image: hivemind:prod
+  build:
+    context: .
+    target: prod
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 512m
+
+x-embeddings: &embeddings
+  EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:?}
+  EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:?}
+  EMBEDDING_MODEL: ${EMBEDDING_MODEL:?}
+  EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:?}
+  MODEL_TIMEOUT_MS: ${MODEL_TIMEOUT_MS:-}
+  MODEL_MAX_RETRIES: ${MODEL_MAX_RETRIES:-}
+  INSTRUCTIONS_BUDGET: ${INSTRUCTIONS_BUDGET:-}
+
+services:
+  # No published port: only reachable from the other services here.
+  db:
+    image: pgvector/pgvector:pg18
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks: [db]
+
+  # Runs on every `up`. Also has the admin credentials for the agent CLI:
+  #   docker compose -f docker-compose.prod.yml run --rm migrate bun run agent list
+  migrate:
+    <<: *app
+    command: ["bun", "src/db/migrate.ts"]
+    environment:
+      ADMIN_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      HIVEMIND_APP_PASSWORD: ${HIVEMIND_APP_PASSWORD:?}
+      HIVEMIND_CONSOLIDATOR_PASSWORD: ${HIVEMIND_CONSOLIDATOR_PASSWORD:?}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:?}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [db]
+
+  app:
+    <<: *app
+    restart: unless-stopped
+    environment:
+      <<: *embeddings
+      DATABASE_URL: postgres://hivemind_app:${HIVEMIND_APP_PASSWORD}@db:5432/${POSTGRES_DB}
+      DEDUPE_THRESHOLD: ${DEDUPE_THRESHOLD:-}
+      SEARCH_MIN_SIMILARITY: ${SEARCH_MIN_SIMILARITY:-}
+      TEXT_MIN_SIMILARITY: ${TEXT_MIN_SIMILARITY:-}
+    # Loopback only. Other devices connect through `tailscale serve`.
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "bun", "-e", "const r = await fetch('http://127.0.0.1:3000/'); process.exit(r.ok ? 0 : 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [db, default]
+
+  consolidator:
+    <<: *app
+    restart: unless-stopped
+    command: ["bun", "src/consolidate/schedule.ts"]
+    environment:
+      <<: *embeddings
+      CONSOLIDATOR_DATABASE_URL: postgres://hivemind_consolidator:${HIVEMIND_CONSOLIDATOR_PASSWORD}@db:5432/${POSTGRES_DB}
+      LLM_BASE_URL: ${LLM_BASE_URL:?}
+      LLM_API_KEY: ${LLM_API_KEY:?}
+      LLM_MODEL: ${LLM_MODEL:?}
+      LLM_STRUCTURED_OUTPUTS: ${LLM_STRUCTURED_OUTPUTS:-}
+      # UTC
+      CONSOLIDATION_SCHEDULE: ${CONSOLIDATION_SCHEDULE:-}
+      MERGE_CANDIDATE_THRESHOLD: ${MERGE_CANDIDATE_THRESHOLD:-}
+      MERGE_BUMP: ${MERGE_BUMP:-}
+      DECAY_FACTOR: ${DECAY_FACTOR:-}
+      RECALL_WEIGHT: ${RECALL_WEIGHT:-}
+      PRUNE_THRESHOLD: ${PRUNE_THRESHOLD:-}
+      PRUNE_MIN_AGE_DAYS: ${PRUNE_MIN_AGE_DAYS:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [db, default]
+
+networks:
+  db:
+    internal: true
+
+volumes:
+  pgdata:

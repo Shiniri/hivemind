@@ -33,3 +33,15 @@ A self-evolving memory system for AI agents - shared if wanted and separated if 
 - `bun test` runs against the `hivemind_test` database in the compose Postgres (`docker compose up -d db` is enough).
 - `docker compose down -v` resets everything.
 - Stack: Bun, Hono, `mcp-handler` + MCP SDK v2, Drizzle + postgres.js, pgvector. Runs locally via docker compose.
+
+## Production
+Runs on one server, reachable only from that server until you put something like `tailscale serve` in front.
+
+1. `scripts/init-prod-env.sh` asks for the Cortecs API key and writes `.env` with random database passwords.
+2. `docker compose -f docker-compose.prod.yml up -d --build` → database (no published port), migrations, app on `127.0.0.1:3000`, consolidator.
+3. `docker compose -f docker-compose.prod.yml run --rm migrate bun run agent create <name> --roles ...` creates an agent. Same for `list`, `revoke`, `rotate`.
+4. `sudo tailscale serve --bg 3000` makes it available to your own devices at `https://<server>.<tailnet>.ts.net/api/mcp`.
+
+- Update: `git pull`, then step 2 again.
+- The vector column is fixed at 1024 dimensions (`bge-m3`). Another size needs a new migration and re-embedding.
+- `docker compose -f docker-compose.prod.yml down` keeps the data; adding `-v` deletes every memory.
