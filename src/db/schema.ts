@@ -16,7 +16,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 // Fixed at migration time; changing the embedding model means re-embedding.
-export const EMBEDDING_DIMENSIONS = Number(process.env.EMBEDDING_DIMENSIONS ?? 1536);
+export const EMBEDDING_DIMENSIONS = Number(process.env.EMBEDDING_DIMENSIONS ?? 1024);
 
 export const memoryKind = pgEnum('memory_kind', ['fact', 'preference', 'person', 'event', 'skill']);
 export const visibility = pgEnum('visibility', ['private', 'shared']);
