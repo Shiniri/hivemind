@@ -28,6 +28,8 @@ export function createChat(config: ChatConfig): Chat {
           const { output } = await generateText({
             model: chatModel,
             messages,
+            // The SDK rejects system messages by default; ours are fixed prompts from judge.ts.
+            allowSystemInMessages: true,
             output: Output.object({ schema }),
             maxRetries: config.MODEL_MAX_RETRIES,
             timeout: config.MODEL_TIMEOUT_MS,
